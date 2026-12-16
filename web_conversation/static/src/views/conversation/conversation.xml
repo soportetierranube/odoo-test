@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="web_conversation.ConversationView">
+        <div t-att-class="props.className || 'o_view_controller'" class="o_conversation_view d-flex flex-column h-100">
+            <Layout display="props.display">
+                <t t-set-slot="layout-actions"><SearchBar/></t>
+                <div class="o_conversation_workspace d-flex flex-grow-1 overflow-hidden">
+                    <aside t-if="state.sidebar" class="o_conversation_sidebar d-flex flex-column border-end" t-att-style="'--conversation-width:' + state.width + 'px'">
+                        <div class="d-flex align-items-center gap-2 p-2 border-bottom">
+                            <span class="fw-semibold flex-grow-1">Records</span>
+                            <input type="range" min="220" max="480" step="20" class="o_conversation_width" title="Sidebar width" aria-label="Sidebar width" t-att-value="state.width" t-on-input="resizeSidebar"/>
+                        </div>
+                        <div class="overflow-auto flex-grow-1">
+                            <t t-set="list" t-value="model.root"/>
+                            <t t-call="web_conversation.RecordList"/>
+                        </div>
+                    </aside>
+                    <section class="o_conversation_content d-flex flex-column flex-grow-1 overflow-hidden">
+                        <div class="d-flex align-items-center gap-2 border-bottom p-2">
+                            <button class="btn btn-secondary" title="Toggle records" aria-label="Toggle records" t-on-click="() => state.sidebar = !state.sidebar">
+                                <i class="fa fa-bars"/>
+                            </button>
+                            <span class="text-truncate fw-semibold flex-grow-1" t-if="selectedRecord" t-esc="selectedRecord.data.display_name"/>
+                            <button t-if="selectedRecord" class="btn btn-secondary text-nowrap" t-on-click="openRecord">
+                                <i class="fa fa-external-link me-1"/> Open record
+                            </button>
+                        </div>
+                        <div t-if="selectedRecord" class="o_conversation_chatter flex-grow-1 overflow-hidden" t-key="selectedRecord.resId">
+                            <Chatter threadModel="props.resModel" threadId="selectedRecord.resId" has_activities="hasActivities" isChatterAside="true" isInFormSheetBg="false"/>
+                        </div>
+                        <div t-else="" class="m-auto text-muted p-4">Select a record to view its conversation.</div>
+                    </section>
+                </div>
+            </Layout>
+        </div>
+    </t>
+
+    <t t-name="web_conversation.RecordList">
+        <t t-if="list.isGrouped">
+            <t t-foreach="list.groups" t-as="group" t-key="group.id">
+                <button class="btn text-start w-100 rounded-0 border-bottom fw-semibold" t-on-click="() => group.toggle()">
+                    <i t-att-class="group.isFolded ? 'fa fa-caret-right' : 'fa fa-caret-down'" class="me-2"/>
+                    <t t-esc="group.displayName"/> (<t t-esc="group.count"/>)
+                </button>
+                <div t-if="!group.isFolded" class="ps-2">
+                    <t t-call="web_conversation.RecordList">
+                        <t t-set="list" t-value="group.list"/>
+                    </t>
+                </div>
+            </t>
+        </t>
+        <t t-else="">
+            <t t-foreach="list.records" t-as="record" t-key="record.id">
+                <button type="button" class="o_conversation_record btn rounded-0 w-100 text-start px-3 py-2 border-bottom" t-att-class="{'o_conversation_selected': selectedRecord &amp;&amp; selectedRecord.resId === record.resId}" t-att-aria-pressed="selectedRecord &amp;&amp; selectedRecord.resId === record.resId ? 'true' : 'false'" t-on-click="() => this.select(record)">
+                    <span class="d-flex align-items-center gap-2">
+                        <span class="text-truncate flex-grow-1 fw-semibold" t-esc="record.data.display_name"/>
+                        <span t-if="record.data.message_needaction_counter" class="badge text-bg-primary" t-esc="record.data.message_needaction_counter"/>
+                    </span>
+                    <t t-foreach="optionalFields" t-as="fieldName" t-key="fieldName">
+                        <span class="d-block text-muted small text-truncate" t-esc="this.format(record, fieldName)"/>
+                    </t>
+                </button>
+            </t>
+        </t>
+        <div t-if="list !== model.root &amp;&amp; list.count > list.limit" class="d-flex justify-content-between align-items-center p-2 small">
+            <button class="btn btn-sm btn-secondary" t-att-disabled="!list.offset" t-on-click="() => list.load({offset: Math.max(0, list.offset - list.limit)})" aria-label="Previous page"><i class="fa fa-angle-left"/></button>
+            <span><t t-esc="list.offset + 1"/>–<t t-esc="Math.min(list.offset + list.limit, list.count)"/></span>
+            <button class="btn btn-sm btn-secondary" t-att-disabled="list.offset + list.limit >= list.count" t-on-click="() => list.load({offset: list.offset + list.limit})" aria-label="Next page"><i class="fa fa-angle-right"/></button>
+        </div>
+    </t>
+</templates>
