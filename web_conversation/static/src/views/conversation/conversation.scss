@@ -1,0 +1,40 @@
+.o_conversation_view {
+    .o_content {
+        display: flex;
+        min-height: 0;
+    }
+    .o_conversation_workspace {
+        min-width: 0;
+        min-height: 0;
+    }
+    .o_conversation_sidebar {
+        width: var(--conversation-width, 320px);
+        flex: 0 0 auto;
+        max-width: 45%;
+        min-height: 0;
+    }
+    .o_conversation_width {
+        width: 70px;
+    }
+    .o_conversation_content {
+        min-width: 0;
+        min-height: 0;
+    }
+    .o_conversation_record:hover,
+    .o_conversation_selected {
+        background-color: rgba(113, 75, 103, .12);
+    }
+    .o_conversation_selected {
+        box-shadow: inset 3px 0 0 #714b67;
+    }
+    .o_conversation_chatter {
+        min-height: 0;
+    }
+    .o_conversation_chatter > .o-mail-Chatter {
+        overflow: auto;
+    }
+    @media (max-width: 575.98px) {
+        .o_conversation_sidebar { max-width: 48%; }
+        .o_conversation_width { display: none; }
+    }
+}

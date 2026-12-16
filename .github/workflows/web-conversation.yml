@@ -1,0 +1,31 @@
+name: Conversation View (Odoo 19)
+on:
+  push:
+    branches: ['feature/web-conversation-19']
+    paths: ['web_conversation/**', '.github/workflows/web-conversation.yml']
+  pull_request:
+    paths: ['web_conversation/**', '.github/workflows/web-conversation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start PostgreSQL
+        run: |
+          docker network create conversation-ci
+          docker run -d --name conversation-db --network conversation-ci -e POSTGRES_USER=odoo -e POSTGRES_PASSWORD=odoo -e POSTGRES_DB=postgres postgres:16
+          for i in $(seq 1 60); do
+            if docker exec conversation-db pg_isready -U odoo; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Install Odoo and run addon tests
+        run: |
+          docker run --rm --network conversation-ci -e HOST=conversation-db -e USER=odoo -e PASSWORD=odoo \
+            -v "$GITHUB_WORKSPACE/web_conversation:/mnt/extra-addons/web_conversation:ro" \
+            odoo:19.0 odoo -d conversation_ci -i sale_management,account,project,web_conversation \
+            --test-enable --test-tags /web_conversation --stop-after-init --without-demo=all --log-level=test
